@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>模型迭代看板 · 炉石专家蒸馏管线</title>
+<style>
+:root{--bg:#f4f6f9;--card:#ffffff;--ink:#17202a;--muted:#64748b;--line:#dbe3ec;--blue:#2563eb;--green:#0f9d70;--amber:#d97706;--red:#dc2626;--violet:#7c3aed;--soft:#eef2f7;--radius:14px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);line-height:1.5}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 20px 56px}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;align-items:flex-start;margin-bottom:18px}
+h1{font-size:27px;margin:0 0 6px;letter-spacing:-.02em}.sub{color:var(--muted);font-size:14px}
+.pills{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.pill{font-size:12px;font-weight:600;padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--muted)}
+.pill.red{color:var(--red);border-color:#fecaca;background:#fef2f2}.pill.amber{color:#92400e;border-color:#fde68a;background:#fffbeb}.pill.green{color:#065f46;border-color:#a7f3d0;background:#ecfdf5}.pill.blue{color:#1d4ed8;border-color:#bfdbfe;background:#eff6ff}
+.banner{background:#fff7ed;border:1px solid #fed7aa;color:#7c2d12;border-radius:var(--radius);padding:14px 16px;margin-bottom:18px;display:flex;gap:12px;align-items:flex-start}
+.banner b{color:#9a3412}.banner .ico{font-size:20px;line-height:1}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px;margin-bottom:14px}
+.card{grid-column:span 12;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;box-shadow:0 1px 2px rgba(15,23,42,.03)}
+.card.half{grid-column:span 6}.card.third{grid-column:span 4}.card.quarter{grid-column:span 3}
+@media(max-width:900px){.card.half,.card.third,.card.quarter{grid-column:span 12}}
+.k{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em;font-weight:600}.v{font-size:25px;font-weight:700;margin:6px 0 2px;letter-spacing:-.02em}.small{font-size:12px;color:var(--muted)}.good{color:var(--green)}.bad{color:var(--red)}.warn{color:var(--amber)}
+h2{font-size:15px;margin:0 0 10px;letter-spacing:-.01em}h3{font-size:13px;margin:12px 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}th{color:var(--muted);font-weight:600;font-size:12px}tr:last-child td{border-bottom:0}
+.bar{height:7px;border-radius:99px;background:#e8eef5;position:relative;overflow:hidden;min-width:70px}.bar i{display:block;height:100%;border-radius:99px;background:var(--blue)}
+.tierbadge{display:inline-block;padding:2px 8px;border-radius:99px;background:var(--soft);font-weight:600;font-size:12px}
+.gate{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}.gate:last-child{border-bottom:0}.tag{font-size:11px;font-weight:700;padding:2px 7px;border-radius:99px}.tag.pass{background:#ecfdf5;color:#047857}.tag.fail{background:#fef2f2;color:#b91c1c}.tag.err{background:#fffbeb;color:#b45309}
+.chart{width:100%;height:230px;display:block}.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin-top:6px}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:middle}
+ul{margin:8px 0 0 18px;padding:0}li{margin:4px 0;font-size:13px}.callout{background:var(--soft);border-radius:10px;padding:12px 14px;font-size:13px}.callout.red{background:#fef2f2;border:1px solid #fecaca}.callout.amber{background:#fffbeb;border:1px solid #fde68a}.callout.green{background:#ecfdf5;border:1px solid #a7f3d0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;background:#eef2f7;padding:1px 5px;border-radius:5px}
+.footer{color:var(--muted);font-size:12px;margin-top:18px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div><h1>模型迭代看板</h1><div class="sub">炉石专家蒸馏管线 · route=model 离线小模型迭代 · <span id="generated"></span></div></div>
+  <div class="pills" id="pills"></div>
+</header>
+<div id="banner"></div>
+<div class="grid" id="kpis"></div>
+<div class="grid">
+  <div class="card half"><h2>Tier 进展：全帧一致率 / mean regret</h2><div id="tier-chart"></div><div class="legend"><span><i class="dot" style="background:var(--blue)"></i>val_all 一致率</span><span><i class="dot" style="background:var(--amber)"></i>mean regret</span><span><i class="dot" style="background:var(--green)"></i>95% / 0.25 门</span></div></div>
+  <div class="card half"><h2>Regret 趋势与诊断</h2><div id="trend"></div></div>
+</div>
+<div class="grid">
+  <div class="card half"><h2>Val 曲线（各 tier 最佳模型）</h2><div id="curve-chart"></div><div class="legend" id="curve-legend"></div></div>
+  <div class="card half"><h2>晋升门与终局附加项</h2><div id="gates"></div></div>
+</div>
+<div class="grid">
+  <div class="card half"><h2>按动作类型分层（val_all：一致率 / top3 / regret）</h2><div id="actions"></div></div>
+  <div class="card half"><h2>数据、过采样与资源</h2><div id="data"></div></div>
+</div>
+<div class="grid">
+  <div class="card half"><h2>专家迭代排期与边界</h2><div id="schedule"></div></div>
+  <div class="card half"><h2>硬件守护与运行约束</h2><div id="guard"></div></div>
+</div>
+<div class="footer">离线静态看板 · 数据源：autoloop / postloop / gates / hardware_guard 结构化 JSON · 无 live 部署路径 · HS_MODEL_SCORE sim/shadow only</div>
+</div>
+<script id="dashboard-data" type="application/json">{"generated_at": "2026-12-24 21:44:27 +0800", "loop": {"stop_reason": "data_export_failed", "stop_detail": {"returncode": 124, "log": "artifacts/autoloop/tier_50000/export.log"}, "elapsed_seconds": 13088.5, "workspace_bytes": 2395415333, "deployment_gate_pass": false, "feature_schema": "policy_features.v1.1", "agreement_threshold": 0.95, "regret_threshold": 0.25, "budget": {"wall_limit_hours": 12.0, "disk_limit_gb": 10.0, "memory_limit_gb": 8, "max_cores": 4, "nice": 19}}, "tiers": [{"tier": 10000, "agreement": 0.8126808734543541, "regret": 0.366441066035254, "top3": 0.9697448039989477, "kl": 0.1264388566691166, "contested_agreement": 0.7633401221995927, "contested_regret": 0.27187488105906316, "frames": 3801, "contested_frames": 2455, "action_types": {"ATTACK": {"frames": 801, "agreement": 0.7602996254681648, "top3_hit_rate": 0.9325842696629213, "regret_mean": 0.3021611772784019}, "DISCOVER_CHOICE": {"frames": 861, "agreement": 0.8826945412311266, "top3_hit_rate": 1.0, "regret_mean": 0.1173054587688734}, "END_TURN": {"frames": 398, "agreement": 0.6758793969849246, "top3_hit_rate": 0.9246231155778895, "regret_mean": 0.8852994296482416}, "HERO_POWER": {"frames": 100, "agreement": 0.65, "top3_hit_rate": 0.95, "regret_mean": 0.61770812}, "LOCATION_ACTIVATE": {"frames": 30, "agreement": 0.9, "top3_hit_rate": 1.0, "regret_mean": 0.8123221333333334}, "MINION_ABILITY": {"frames": 30, "agreement": 0.9, "top3_hit_rate": 1.0, "regret_mean": 0.1590583333333333}, "MULLIGAN": {"frames": 130, "agreement": 0.8846153846153846, "top3_hit_rate": 1.0, "regret_mean": 0.0}, "PLAY_CARD": {"frames": 1451, "agreement": 0.8387319090282563, "top3_hit_rate": 0.9820813232253618, "regret_mean": 0.41802204686423144}}, "curve": [{"epoch": 1, "val_all_agreement": 0.812681, "val_all_kl": 0.126439, "val_all_top3": 0.969745, "val_all_regret": 0.366441, "val_contested_agreement": 0.76334, "val_contested_kl": 0.075674, "val_contested_top3": 0.962525, "val_contested_regret": 0.271875}, {"epoch": 5, "val_all_agreement": 0.810576, "val_all_kl": 0.119696, "val_all_top3": 0.973428, "val_all_regret": 0.365682, "val_contested_agreement": 0.761711, "val_contested_kl": 0.074707, "val_contested_top3": 0.967413, "val_contested_regret": 0.268925}, {"epoch": 10, "val_all_agreement": 0.793738, "val_all_kl": 0.123212, "val_all_top3": 0.972376, "val_all_regret": 0.399709, "val_contested_agreement": 0.737678, "val_contested_kl": 0.076298, "val_contested_top3": 0.965784, "val_contested_regret": 0.291392}, {"epoch": 15, "val_all_agreement": 0.796106, "val_all_kl": 0.119489, "val_all_top3": 0.976059, "val_all_regret": 0.407088, "val_contested_agreement": 0.745418, "val_contested_kl": 0.07736, "val_contested_top3": 0.970672, "val_contested_regret": 0.286336}], "cfgb": {"name": "lr1e-3_h256", "hidden1": 256, "hidden2": 128, "lr": 0.001}, "wall_seconds": 133.43, "peak_rss_mb": 1742.83, "best_epoch": 1, "early_stopped_epoch": 15, "oversample": {"types": ["END_TURN", "MINION_ABILITY"], "factor": 3, "extra_train_rows": 1830, "extra_by_type": {"END_TURN": 1766, "MINION_ABILITY": 64}}, "dataset": {"train_frames": 10000, "val_all_frames": 3801, "val_contested_frames": 2455, "temperature": 2.0187861629773813, "score_clipping": {"method": "winsorize p1..p99 before tau/statistics", "clip_low": -21.935664, "clip_high": 22.466, "clipped_score_count": 2971, "total_score_count": 148766, "raw_min": -8002.4, "raw_max": 16037.460709}, "feature_schema": "policy_features.v1.1", "feature_dims": {"state": 203, "candidate_base": 144, "candidate_embedding": 32, "candidate_total": 176, "base_total": 347, "total": 379, "effect_vector": 48}, "embedding": {"vocab_size": 28, "dim": 32}}, "dagger": [{"round": 1, "status": "ok", "summary": {"schema": "dagger_extract.v1", "route": "model", "round": 1, "raw_frames": 2000, "scanned": 2000, "disagreement_frames": 403, "written": 403, "teacher_top1_by_action": {"MULLIGAN": 67, "PLAY_CARD": 760, "ATTACK": 412, "HERO_POWER": 39, "END_TURN": 205, "DISCOVER_CHOICE": 488, "MINION_ABILITY": 19, "LOCATION_ACTIVATE": 10}, "raw": "artifacts/autoloop/tier_10000/dagger_raw_r1.jsonl", "out": "artifacts/autoloop/tier_10000/dagger_extra_r1.jsonl", "checkpoint": "artifacts/autoloop/tier_10000/grid_lr1e-3_h256/policy_mlp.safetensors"}, "val_all": 0.8126808734543541, "val_contested": 0.7633401221995927, "regret": 0.366441066035254, "improved": true}, {"round": 2, "status": "ok", "summary": {"schema": "dagger_extract.v1", "route": "model", "round": 2, "raw_frames": 2000, "scanned": 2000, "disagreement_frames": 408, "written": 408, "teacher_top1_by_action": {"MULLIGAN": 79, "PLAY_CARD": 803, "ATTACK": 463, "HERO_POWER": 47, "END_TURN": 232, "DISCOVER_CHOICE": 349, "MINION_ABILITY": 11, "LOCATION_ACTIVATE": 16}, "raw": "artifacts/autoloop/tier_10000/dagger_raw_r2.jsonl", "out": "artifacts/autoloop/tier_10000/dagger_extra_r2.jsonl", "checkpoint": "artifacts/autoloop/tier_10000/dagger_run_r1/policy_mlp.safetensors"}, "val_all": 0.8061036569323862, "val_contested": 0.7576374745417516, "regret": 0.37286690423572755, "improved": false}], "crn": {"status": "ok", "gate": {"delta_min": -0.01, "ci95_low_min": -0.02, "delta_pass": true, "ci_pass": true, "pass": true}, "returncode": null}, "shadow": {"status": "ok", "violations": []}, "deploy_pass": false, "gate": {"agreement_pass": false, "regret_pass": false, "crn_non_inferior_pass": true, "shadow_pass": true}}, {"tier": 25000, "agreement": 0.810961345661134, "regret": 0.3004363952322598, "top3": 0.9703687200623816, "kl": 0.1063262739203643, "contested_agreement": 0.7496979112722251, "contested_regret": 0.24549752839634056, "frames": 8977, "contested_frames": 5793, "action_types": {"ATTACK": {"frames": 1933, "agreement": 0.7480600103466115, "top3_hit_rate": 0.9322296947749612, "regret_mean": 0.31298086963269556}, "DISCOVER_CHOICE": {"frames": 1899, "agreement": 0.8562401263823065, "top3_hit_rate": 1.0, "regret_mean": 0.14375987361769352}, "END_TURN": {"frames": 987, "agreement": 0.7649442755825735, "top3_hit_rate": 0.9381965552178319, "regret_mean": 0.472788610942249}, "HERO_POWER": {"frames": 242, "agreement": 0.7975206611570248, "top3_hit_rate": 0.9545454545454546, "regret_mean": 0.19450204545454547}, "LOCATION_ACTIVATE": {"frames": 49, "agreement": 0.8775510204081632, "top3_hit_rate": 0.9795918367346939, "regret_mean": 0.3743940816326531}, "MINION_ABILITY": {"frames": 69, "agreement": 0.7971014492753623, "top3_hit_rate": 0.927536231884058, "regret_mean": 0.5096424492753624}, "MULLIGAN": {"frames": 314, "agreement": 0.821656050955414, "top3_hit_rate": 0.9936305732484076, "regret_mean": 0.0}, "PLAY_CARD": {"frames": 3484, "agreement": 0.8335246842709529, "top3_hit_rate": 0.9842135476463835, "regret_mean": 0.35930051836968985}}, "curve": [{"epoch": 1, "val_all_agreement": 0.730756, "val_all_kl": 0.215082, "val_all_top3": 0.951877, "val_all_regret": 0.673315, "val_contested_agreement": 0.672018, "val_contested_kl": 0.111423, "val_contested_top3": 0.94407, "val_contested_regret": 0.499272}, {"epoch": 5, "val_all_agreement": 0.785675, "val_all_kl": 0.143274, "val_all_top3": 0.96246, "val_all_regret": 0.391831, "val_contested_agreement": 0.726221, "val_contested_kl": 0.075427, "val_contested_top3": 0.954428, "val_contested_regret": 0.280428}, {"epoch": 10, "val_all_agreement": 0.792024, "val_all_kl": 0.119418, "val_all_top3": 0.97048, "val_all_regret": 0.334879, "val_contested_agreement": 0.72415, "val_contested_kl": 0.069587, "val_contested_top3": 0.961851, "val_contested_regret": 0.27303}, {"epoch": 15, "val_all_agreement": 0.803498, "val_all_kl": 0.111041, "val_all_top3": 0.970814, "val_all_regret": 0.320397, "val_contested_agreement": 0.738823, "val_contested_kl": 0.065808, "val_contested_top3": 0.964612, "val_contested_regret": 0.255526}, {"epoch": 20, "val_all_agreement": 0.810961, "val_all_kl": 0.106326, "val_all_top3": 0.970369, "val_all_regret": 0.300436, "val_contested_agreement": 0.749698, "val_contested_kl": 0.064349, "val_contested_top3": 0.961851, "val_contested_regret": 0.245498}, {"epoch": 25, "val_all_agreement": 0.810627, "val_all_kl": 0.105089, "val_all_top3": 0.970926, "val_all_regret": 0.296696, "val_contested_agreement": 0.747972, "val_contested_kl": 0.064991, "val_contested_top3": 0.962368, "val_contested_regret": 0.239649}, {"epoch": 30, "val_all_agreement": 0.809513, "val_all_kl": 0.101987, "val_all_top3": 0.971705, "val_all_regret": 0.306208, "val_contested_agreement": 0.747281, "val_contested_kl": 0.064585, "val_contested_top3": 0.964267, "val_contested_regret": 0.240457}, {"epoch": 35, "val_all_agreement": 0.809736, "val_all_kl": 0.101927, "val_all_top3": 0.971928, "val_all_regret": 0.315122, "val_contested_agreement": 0.749007, "val_contested_kl": 0.067555, "val_contested_top3": 0.963059, "val_contested_regret": 0.260371}, {"epoch": 40, "val_all_agreement": 0.802272, "val_all_kl": 0.108212, "val_all_top3": 0.973376, "val_all_regret": 0.350936, "val_contested_agreement": 0.74193, "val_contested_kl": 0.067971, "val_contested_top3": 0.967029, "val_contested_regret": 0.277727}], "cfgb": {"name": "lr1e-3_h256", "hidden1": 256, "hidden2": 128, "lr": 0.001}, "wall_seconds": 3165.876, "peak_rss_mb": 1963.38, "best_epoch": 20, "early_stopped_epoch": 40, "oversample": {"types": ["END_TURN", "MINION_ABILITY"], "factor": 3, "extra_train_rows": 4576, "extra_by_type": {"END_TURN": 4416, "MINION_ABILITY": 160}}, "dataset": {"train_frames": 25000, "val_all_frames": 8977, "val_contested_frames": 5793, "temperature": 2.0387823800950398, "score_clipping": {"method": "winsorize p1..p99 before tau/statistics", "clip_low": -21.812184, "clip_high": 21.645968, "clipped_score_count": 7418, "total_score_count": 370881, "raw_min": -8001.92, "raw_max": 16037.887122}, "feature_schema": "policy_features.v1.1", "feature_dims": {"state": 203, "candidate_base": 144, "candidate_embedding": 32, "candidate_total": 176, "base_total": 347, "total": 379, "effect_vector": 48}, "embedding": {"vocab_size": 28, "dim": 32}}, "dagger": [{"round": 1, "status": "extract_failed", "returncode": 1}, {"round": 2, "status": "extract_failed", "returncode": 1}], "crn": {"status": "error", "gate": null, "returncode": 1}, "shadow": {"status": "ok", "violations": []}, "deploy_pass": false, "gate": {"agreement_pass": false, "regret_pass": false, "crn_non_inferior_pass": false, "shadow_pass": true}}], "reference": {"agreement": 0.8018917498686284, "regret": 0.3372459277456646, "contested_agreement": 0.7188484030589294, "contested_regret": 0.3145701255060731, "name": "v1.1 pilot baseline"}, "regret_trend": {"reference_regret": 0.3372459277456646, "alerts": [{"type": "regret_above_reference_baseline", "tier": 10000, "reference_regret": 0.3372459277456646, "curr_regret": 0.366441066035254, "delta": 0.029195138289589417}], "diagnosis": {"detected": true, "rule": "tier-to-tier regret must decrease; not-decreasing/rising triggers oversampling/loss-weight diagnosis (no blind data-tier stacking)", "alerts": [{"type": "regret_above_reference_baseline", "tier": 10000, "reference_regret": 0.3372459277456646, "curr_regret": 0.366441066035254, "delta": 0.029195138289589417}], "suspects": [{"cause": "oversampling", "tier": 10000, "types": ["END_TURN", "MINION_ABILITY"], "factor": 3, "extra_train_rows": 1830, "extra_by_type": {"END_TURN": 1766, "MINION_ABILITY": 64}, "detail": "END_TURN/MINION_ABILITY rows duplicated without explicit inverse-frequency loss weights; duplicates change gradient share by action type."}, {"cause": "oversampling", "tier": 25000, "types": ["END_TURN", "MINION_ABILITY"], "factor": 3, "extra_train_rows": 4576, "extra_by_type": {"END_TURN": 4416, "MINION_ABILITY": 160}, "detail": "END_TURN/MINION_ABILITY rows duplicated without explicit inverse-frequency loss weights; duplicates change gradient share by action type."}, {"cause": "loss_weighting", "tier": 25000, "detail": "train.py uses per-frame mean KL/CE (teacher soft probs); duplicated rows receive implicit sample weight = oversample factor; no class/action-type weighting or normalization was applied. If regret rises, inspect END_TURN/MINION_ABILITY action regrets and reduce oversample factor or add explicit class weights before adding more tiers."}], "action_regret_by_tier": {"10000": {"ATTACK": {"frames": 801, "agreement": 0.7602996254681648, "regret_mean": 0.3021611772784019}, "DISCOVER_CHOICE": {"frames": 861, "agreement": 0.8826945412311266, "regret_mean": 0.1173054587688734}, "END_TURN": {"frames": 398, "agreement": 0.6758793969849246, "regret_mean": 0.8852994296482416}, "HERO_POWER": {"frames": 100, "agreement": 0.65, "regret_mean": 0.61770812}, "LOCATION_ACTIVATE": {"frames": 30, "agreement": 0.9, "regret_mean": 0.8123221333333334}, "MINION_ABILITY": {"frames": 30, "agreement": 0.9, "regret_mean": 0.1590583333333333}, "MULLIGAN": {"frames": 130, "agreement": 0.8846153846153846, "regret_mean": 0.0}, "PLAY_CARD": {"frames": 1451, "agreement": 0.8387319090282563, "regret_mean": 0.41802204686423144}}, "25000": {"ATTACK": {"frames": 1933, "agreement": 0.7480600103466115, "regret_mean": 0.31298086963269556}, "DISCOVER_CHOICE": {"frames": 1899, "agreement": 0.8562401263823065, "regret_mean": 0.14375987361769352}, "END_TURN": {"frames": 987, "agreement": 0.7649442755825735, "regret_mean": 0.472788610942249}, "HERO_POWER": {"frames": 242, "agreement": 0.7975206611570248, "regret_mean": 0.19450204545454547}, "LOCATION_ACTIVATE": {"frames": 49, "agreement": 0.8775510204081632, "regret_mean": 0.3743940816326531}, "MINION_ABILITY": {"frames": 69, "agreement": 0.7971014492753623, "regret_mean": 0.5096424492753624}, "MULLIGAN": {"frames": 314, "agreement": 0.821656050955414, "regret_mean": 0.0}, "PLAY_CARD": {"frames": 3484, "agreement": 0.8335246842709529, "regret_mean": 0.35930051836968985}}}, "recommended_actions": ["Compare END_TURN/MINION_ABILITY regret contribution before/after oversampling; compute gradient share by action type.", "Test oversample factor 1x vs 2x vs 3x with identical seeds/data; or replace row duplication with explicit per-class loss weights normalized by action-type counts.", "Do not advance tier solely on data volume when regret rises; freeze tier ladder until oversampling/loss-weight cause is resolved."]}}, "guard": {"loop_alive": false, "swap_used_mb": 6542.94, "swap_alarm": true, "disk_free_gib": 37.083, "workspace_bytes": 2395419680, "daily_workspace_written_gb": 0.8735980736091733, "temp_sensor": "unavailable:powermetrics must be invoked as the superuser", "qos": {"18170": "utility", "27365": "background", "44874": "utility", "66700": "utility", "66756": "utility", "66808": "utility", "66878": "utility"}, "hard_stopped": false}, "postloop": {"promotion_gates_status": "ERROR", "promotion_error": "=== rc=1 ===", "extraction_drill": {"status": "PASS", "independent": true, "contract": "expert_distill.contracts.StateSnapshot", "dry_run": true, "predictions": 1}, "value_head": {"ready": false, "status": "pending_value_head", "handoff_path": "artifacts/postloop/runner_line_handoff.json", "trigger": "value_head ready -> notify runner line batch point-1 search leaf evaluation implementation (批点1搜索叶评估实施)"}, "opponent_pool": {"design_doc": "docs/PLAN-opponent-pool-v1.md", "status": "design_first_not_implemented", "components": ["historical_champions", "archetype_proxy", "exploiter"]}, "live_policy": {"live_deploy_paths": "removed/terminated", "policy_doc": "docs/operations/live-line-terminated-2026-12-24.md", "HS_MODEL_SCORE": "sim/shadow only; default 0"}}}</script>
+<script>
+const D = JSON.parse(document.getElementById('dashboard-data').textContent);
+const $ = id => document.getElementById(id);
+const pct = (x, d=2) => x==null ? '—' : (x*100).toFixed(d)+'%';
+const num = (x, d=3) => x==null ? '—' : Number(x).toFixed(d);
+const fmtDate = s => s || '—';
+document.getElementById('generated').textContent = '生成于 ' + D.generated_at;
+const L = D.loop, post = D.postloop, tiers = D.tiers || [];
+const bestAgree = Math.max(...tiers.map(t => t.agreement ?? 0), 0);
+const bestRegret = Math.min(...tiers.map(t => t.regret ?? 99), 99);
+const bestAgreeTier = tiers.find(t => t.agreement === bestAgree);
+const bestRegretTier = tiers.find(t => t.regret === bestRegret);
+const elapsedH = (L.elapsed_seconds || 0) / 3600;
+const wsGiB = (L.workspace_bytes || 0) / 1024**3;
+const pills = [
+  ['LIVE TERMINATED · OFFLINE ONLY','pill red'],
+  ['HS_MODEL_SCORE = 0 (sim/shadow)','pill'],
+  [tiers.length + ' tiers completed','pill blue'],
+  ['部署门：未达','pill amber']
+];
+$('pills').innerHTML = pills.map(([t,c])=>`<span class="${c}">${t}</span>`).join('');
+$('banner').innerHTML = `<div class="banner"><div class="ico">⏹</div><div><b>环已停止：${L.stop_reason || 'unknown'}</b> · 未达双轨部署门 · 用时 ${elapsedH.toFixed(2)}h / 12h · 工作区 ${wsGiB.toFixed(2)} GiB / 10GB<br><span style="font-size:12px">stop_detail：returncode=${L.stop_detail?.returncode ?? '—'}（tier 50k teacher export 超时）· 下一档未启动；所有指标为离线 sim/val 评估，非 live。</span></div></div>`;
+
+function card(k,v,sub,cls=''){return `<div class="card quarter"><div class="k">${k}</div><div class="v ${cls}">${v}</div><div class="small">${sub||''}</div></div>`}
+$('kpis').innerHTML = [
+  ['最佳 val_all 一致率', pct(bestAgree), `tier ${(bestAgreeTier?.tier||0).toLocaleString()} · 门 ≥95%`, bestAgree>=0.95?'good':'bad'],
+  ['最佳 mean regret', num(bestRegret,4), `tier ${(bestRegretTier?.tier||0).toLocaleString()} · 门 ≤0.25`, bestRegret<=0.25?'good':'bad'],
+  ['部署门', L.deployment_gate_pass ? 'PASS' : '未达', '全帧一致率≥95% 或 mean regret≤0.25', L.deployment_gate_pass?'good':'bad'],
+  ['Tier 进度', `${tiers.length} / 4`, '10k → 25k → 50k → 100k', ''],
+  ['总墙钟', `${elapsedH.toFixed(2)}h`, '预算 ≤12h', elapsedH<=12?'good':'bad'],
+  ['工作区磁盘', `${wsGiB.toFixed(2)} GiB`, '预算 ≤10GB；硬件守护在线', wsGiB<=10?'good':'bad'],
+  ['CRN 非劣门', tiers.length? (tiers[tiers.length-1].crn?.status==='ok' ? (tiers[tiers.length-1].crn.gate?.pass?'PASS':'FAIL') : 'ERROR') : '—', '离线 model-vs-runner 配对 CRN', ''],
+  ['Shadow 1053', tiers.every(t=>t.shadow?.status==='ok') && tiers.length ? 'PASS' : '—', '不变量回归帧', tiers.length?'good':'']
+].map(([k,v,s,c])=>card(k,v,s,c)).join('');
+
+// tier chart: two side-by-side mini charts in one SVG
+function tierChart(){
+  const w=520,h=210,pad={l:38,r:16,t:18,b:30};
+  const xs = tiers.map((t,i)=> pad.l + (i+0.5)*((w-pad.l-pad.r)/Math.max(1,tiers.length)));
+  const maxA = 1.0, maxR = Math.max(0.5, ...tiers.map(t=>t.regret||0))*1.15;
+  const yA = a => h-pad.b - (a/maxA)*(h-pad.t-pad.b);
+  const yR = r => h-pad.b - (r/maxR)*(h-pad.t-pad.b);
+  let s=`<svg class="chart" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">`;
+  // grid
+  for(let g=0;g<=4;g++){const y=pad.t+g*(h-pad.t-pad.b)/4;s+=`<line x1="${pad.l}" y1="${y}" x2="${w-pad.r}" y2="${y}" stroke="#edf2f7"/>`;}
+  // agreement bars
+  const bw=54;
+  tiers.forEach((t,i)=>{const x=xs[i]-bw*1.1, y=yA(t.agreement||0), bh=h-pad.b-y;
+    s+=`<rect x="${x}" y="${y}" width="${bw}" height="${bh}" rx="6" fill="#bfdbfe"/>`;
+    s+=`<text x="${x+bw/2}" y="${y-5}" text-anchor="middle" font-size="11" fill="#1d4ed8">${pct(t.agreement)}</text>`;
+    const yr=yR(t.regret||0), rw=bw*0.55;
+    s+=`<rect x="${xs[i]+bw*0.15}" y="${yr}" width="${rw}" height="${h-pad.b-yr}" rx="6" fill="#fcd34d"/>`;
+    s+=`<text x="${xs[i]+bw*0.15+rw/2}" y="${yr-5}" text-anchor="middle" font-size="11" fill="#92400e">${num(t.regret,3)}</text>`;
+    s+=`<text x="${xs[i]}" y="${h-8}" text-anchor="middle" font-size="12" fill="#334155">tier ${(t.tier/1000)}k</text>`;
+  });
+  // thresholds
+  s+=`<line x1="${pad.l}" y1="${yA(0.95)}" x2="${w-pad.r}" y2="${yA(0.95)}" stroke="#0f9d70" stroke-dasharray="5 4"/>`;
+  s+=`<text x="${w-pad.r}" y="${yA(0.95)-4}" text-anchor="end" font-size="10" fill="#047857">agreement 95%</text>`;
+  s+=`<line x1="${pad.l}" y1="${yR(0.25)}" x2="${w-pad.r}" y2="${yR(0.25)}" stroke="#059669" stroke-dasharray="2 5"/>`;
+  s+=`<text x="${pad.l+4}" y="${yR(0.25)-4}" font-size="10" fill="#047857">regret 0.25</text>`;
+  s+=`</svg>`;
+  return s;
+}
+$('tier-chart').innerHTML = tierChart();
+
+// trend
+const tr = D.regret_trend || {};
+let trhtml = '';
+if(tr.alerts?.length){trhtml += `<div class="callout amber"><b>告警 ${tr.alerts.length} 条</b><ul>${tr.alerts.map(a=>`<li>${a.type}：tier ${a.tier} regret ${num(a.curr_regret,4)}，参考/上档 ${num(a.prev_regret ?? a.reference_regret,4)}，Δ ${a.delta>=0?'+':''}${num(a.delta,4)}</li>`).join('')}</ul></div>`}
+if(tr.diagnosis){trhtml += `<div class="callout red" style="margin-top:10px"><b>诊断：regret 未降反升，不得只堆数据档位</b><ul>${(tr.diagnosis.suspects||[]).map(s=>`<li><b>${s.cause}</b>：${s.detail||''}${s.tier?`（tier ${s.tier}）`:''}</li>`).join('')}</ul><div class="small" style="margin-top:8px">${(tr.diagnosis.recommended_actions||[]).slice(0,3).map(x=>'• '+x).join('<br>')}</div></div>`}
+if(!trhtml) trhtml='<div class="small">暂无 regret 告警</div>';
+trhtml += `<div class="small" style="margin-top:8px">参考 baseline regret：${num(tr.reference_regret,4)} · tier 25k 较 10k 改善 ${tiers.length>1?((1-(tiers[tiers.length-1].regret/tiers[tiers.length-2].regret))*100).toFixed(1):'—'}%</div>`;
+$('trend').innerHTML = trhtml;
+
+// val curves
+function curveChart(){
+  const w=540,h=220,pad={l:40,r:16,t:16,b:30};
+  const colors=['#2563eb','#dc2626','#7c3aed','#0891b2'];
+  const series=[];
+  tiers.forEach((t,i)=>{ if((t.curve||[]).length) series.push({name:`tier ${t.tier/1000}k`, color:colors[i%colors.length], data:t.curve.map(p=>({x:p.epoch, y:p.val_all_agreement}))}); });
+  if(!series.length) return '<div class="small">暂无曲线</div>';
+  const xmax=Math.max(...series.flatMap(s=>s.data.map(p=>p.x)),10);
+  const ymin=0.60, ymax=0.90;
+  const X=x=>pad.l+(x/xmax)*(w-pad.l-pad.r), Y=y=>h-pad.b-((y-ymin)/(ymax-ymin))*(h-pad.t-pad.b);
+  let s=`<svg class="chart" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">`;
+  for(let g=0;g<=4;g++){const y=pad.t+g*(h-pad.t-pad.b)/4; const val=ymax-g*(ymax-ymin)/4; s+=`<line x1="${pad.l}" y1="${y}" x2="${w-pad.r}" y2="${y}" stroke="#edf2f7"/><text x="${pad.l-5}" y="${y+4}" text-anchor="end" font-size="10" fill="#94a3b8">${(val*100).toFixed(0)}%</text>`;}
+  for(let g=0;g<=4;g++){const x=pad.l+g*(w-pad.l-pad.r)/4; s+=`<text x="${x}" y="${h-8}" text-anchor="middle" font-size="10" fill="#94a3b8">${Math.round(g*xmax/4)}</text>`;}
+  series.forEach(se=>{const pts=se.data.map(p=>`${X(p.x).toFixed(1)},${Y(p.y).toFixed(1)}`).join(' '); s+=`<polyline points="${pts}" fill="none" stroke="${se.color}" stroke-width="2.2"/>`; se.data.forEach(p=>{s+=`<circle cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="3" fill="${se.color}"/>`;});});
+  s+='</svg>';
+  $('curve-legend').innerHTML = series.map(se=>`<span><i class="dot" style="background:${se.color}"></i>${se.name} val_all agreement</span>`).join('');
+  return s;
+}
+$('curve-chart').innerHTML = curveChart();
+
+// gates
+const p2 = post || {};
+const gateRows = [];
+tiers.forEach(t=>{
+  const crnSt = t.crn?.status === 'ok' ? (t.crn.gate?.pass ? 'PASS' : 'FAIL') : 'ERROR';
+  gateRows.push(`<div class="gate"><span><b>tier ${(t.tier/1000)}k</b> · shadow / CRN / deploy</span><span><span class="tag ${t.shadow?.status==='ok'?'pass':'fail'}">shadow ${t.shadow?.status==='ok'?'PASS':'FAIL'}</span> <span class="tag ${crnSt==='PASS'?'pass':crnSt==='ERROR'?'err':'fail'}">CRN ${crnSt}</span> <span class="tag ${t.deploy_pass?'pass':'fail'}">deploy ${t.deploy_pass?'PASS':'FAIL'}</span></span></div>`);
+});
+gateRows.push(`<div class="gate"><span><b>推广晋升门（终局）</b> · 锚点池 + exploiter</span><span class="tag ${p2.promotion_gates_status==='PASS'?'pass':'err'}">${p2.promotion_gates_status||'—'}</span></div>`);
+if(p2.promotion_error) gateRows.push(`<div class="callout red" style="margin-top:8px;font-size:12px">promotion gate error：<code>${escapeHtml(p2.promotion_error)}</code></div>`);
+gateRows.push(`<div class="gate"><span><b>剥离演练 #4</b> · 干净目录 StateSnapshot dry-run</span><span class="tag ${p2.extraction_drill?.status==='PASS'?'pass':'fail'}">${p2.extraction_drill?.status||'—'}</span></div>`);
+$('gates').innerHTML = gateRows.join('');
+
+// actions table (latest tier, plus previous tier comparison)
+function actionTable(){
+  if(!tiers.length) return '<div class="small">暂无数据</div>';
+  const latest = tiers[tiers.length-1], prev = tiers.length>1?tiers[tiers.length-2]:null;
+  const names = Object.keys(latest.action_types||{}).sort((a,b)=>((latest.action_types[b].frames||0)-(latest.action_types[a].frames||0)));
+  if(!names.length) return '<div class="small">暂无动作分层</div>';
+  let h=`<table><thead><tr><th>动作</th><th>frames</th><th>agreement</th><th>top3</th><th>regret</th><th>prev regret</th></tr></thead><tbody>`;
+  names.forEach(n=>{const v=latest.action_types[n]||{}; const pv=prev?.action_types?.[n]?.regret_mean; const hot=n==='END_TURN'||n==='MINION_ABILITY';
+    h+=`<tr${hot?' style="background:#fffbeb"':''}><td>${n}${hot?' ⚠':''}</td><td>${v.frames??'—'}</td><td><div style="display:flex;align-items:center;gap:6px;justify-content:flex-end"><span>${pct(v.agreement)}</span><span class="bar" style="width:70px"><i style="width:${(v.agreement*100).toFixed(0)}%"></i></span></div></td><td>${pct(v.top3_hit_rate)}</td><td>${num(v.regret_mean,4)}</td><td>${num(pv,4)}</td></tr>`;});
+  h+='</tbody></table>';
+  const ov = latest.oversample || {};
+  if(ov.extra_train_rows) h+=`<div class="small" style="margin-top:8px">过采样：${(ov.types||[]).join(' / ')} ×${ov.factor}，额外 train rows ${ov.extra_train_rows}（${JSON.stringify(ov.extra_by_type||{})}）</div>`;
+  return h;
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('actions').innerHTML = actionTable();
+
+// data/resources
+const latest = tiers[tiers.length-1] || {};
+const ds = latest.dataset || {};
+const guard = D.guard || {};
+$('data').innerHTML = `
+<div class="grid" style="margin:0">
+  <div class="card third" style="grid-column:span 4"><div class="k">最新 tier 数据</div><div class="v" style="font-size:20px">${latest.tier? (latest.tier/1000)+'k':'—'}</div><div class="small">train contested / val_all / val_contested：${ds.train_frames??'—'} / ${ds.val_all_frames??'—'} / ${ds.val_contested_frames??'—'}</div></div>
+  <div class="card third" style="grid-column:span 4"><div class="k">特征版本</div><div class="v" style="font-size:20px">${ds.feature_schema||'—'}</div><div class="small">${ds.feature_dims?`${ds.feature_dims.total} dims（state ${ds.feature_dims.state} + cand ${ds.feature_dims.candidate_total}；embedding ${ds.feature_dims.candidate_embedding}）`:'—'}</div></div>
+  <div class="card third" style="grid-column:span 4"><div class="k">温度 / 截断</div><div class="v" style="font-size:20px">τ ${num(ds.temperature,3)}</div><div class="small">winsorize p1..p99：${num(ds.score_clipping?.clip_low,2)} .. ${num(ds.score_clipping?.clip_high,2)}；截断 ${ds.score_clipping?.clipped_score_count??'—'}/${ds.score_clipping?.total_score_count??'—'}</div></div>
+</div>
+<div class="callout" style="margin-top:12px;font-size:12px">
+  <b>硬件守护：</b>loop_alive=${guard.loop_alive} · swap ${num(guard.swap_used_mb,1)} MB ${guard.swap_alarm?'⚠ 报警':'正常'} · disk free ${num(guard.disk_free_gib,2)} GiB · workspace ${( (guard.workspace_bytes||0)/1024**3 ).toFixed(2)} GiB · daily written ${num(guard.daily_workspace_written_gb,2)} GB · temp sensor <code>${escapeHtml(String(guard.temp_sensor||'—').slice(0,80))}</code>
+</div>`;
+
+// schedule + policy
+const vh = p2.value_head || {}, pool = p2.opponent_pool || {}, lp = p2.live_policy || {};
+$('schedule').innerHTML = `
+<div class="gate"><span><b>价值头 → runner 线通知</b></span><span class="tag ${vh.ready?'pass':'err'}">${vh.status||'—'}</span></div>
+<div class="small" style="margin:6px 0 10px">触发条件：value head 就绪后通知 runner 线实施「批点1搜索叶评估」；当前 pending_value_head。</div>
+<div class="gate"><span><b>对手池方案</b>（历史代 + 形态代理 + exploiter）</span><span class="tag err">design first</span></div>
+<div class="small" style="margin:6px 0 10px">设计文档：<code>docs/PLAN-opponent-pool-v1.md</code> · 状态：${escapeHtml(pool.status||'—')}</div>
+<div class="gate"><span><b>Live / 部署边界</b></span><span class="tag pass">TERMINATED</span></div>
+<div class="small" style="margin-top:6px">账号冻结，实战/天梯线终止；无接 live 部署路径；<code>HS_MODEL_SCORE</code> 仅 sim/影子环境、默认 0。</div>`;
+
+$('guard').innerHTML = `
+<div class="gate"><span><b>QoS 策略</b></span><span class="tag pass">taskpolicy utility / background</span></div>
+<div class="small" style="margin:6px 0 10px">天梯活跃 → background；否则 utility；nice 19 保留；仅作用于环自有进程。</div>
+<div class="gate"><span><b>资源上限</b></span><span class="small">wall ≤12h · disk ≤10GB · RAM ≤8GB · cores ≤4</span></div>
+<div class="gate"><span><b>停机原因</b></span><span class="tag err">${escapeHtml(String(L.stop_reason||'—'))}</span></div>
+<div class="small" style="margin-top:6px">stop_detail：returncode ${L.stop_detail?.returncode??'—'}（tier 50k teacher export timeout） · 工作区 ${wsGiB.toFixed(2)} GiB</div>
+<div class="gate"><span><b>CRN / 晋升门阻断原因</b></span><span class="small">belief_vector v2.0.0 与模型特征 v1.0.0 不兼容；promotion gate 未能执行</span></div>`;
+</script>
+</body>
+</html>
