@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-24 21:44:27 +0800",
+  "generated_at": "2026-12-25 08:17:18 +0800",
   "loop": {
     "stop_reason": "data_export_failed",
     "stop_detail": {
@@ -488,9 +488,15 @@
         }
       ],
       "crn": {
-        "status": "error",
-        "gate": null,
-        "returncode": 1
+        "status": "ok",
+        "gate": {
+          "delta_min": -0.01,
+          "ci95_low_min": -0.02,
+          "delta_pass": false,
+          "ci_pass": false,
+          "pass": false
+        },
+        "returncode": null
       },
       "shadow": {
         "status": "ok",
@@ -685,8 +691,13 @@
     "hard_stopped": false
   },
   "postloop": {
-    "promotion_gates_status": "ERROR",
-    "promotion_error": "=== rc=1 ===",
+    "promotion_gates_status": "FAIL",
+    "promotion_error": "",
+    "promotion_gate_report": {
+      "anchor_pass": false,
+      "exploiter_pass": true,
+      "games_used": 512
+    },
     "extraction_drill": {
       "status": "PASS",
       "independent": true,
